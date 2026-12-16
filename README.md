@@ -1,18 +1,20 @@
-# ox_simd_json
+# ox_simd_json (sorry for the shitty name tho)
 
-> A pure OxCaml SIMD JSON parser built from Langdale & Lemire's `simdjson` paper, unboxed registers, and questionable 4am life choices.
-> No custom C stubs. No minor-heap allocations on the hot path. No giant AST unless you actually ask for one.
-> Just you, OxCaml `5.4.0+ox`, `vpshufb`, `vpclmullqlqdq`, `tzcnt`, and a GC that finally gets to take the day off.
+> A pure OxCaml SIMD JSON parser built from Langdale & Lemire's `simdjson` paper, unboxed registers, and questionable life decisions.
+> No custom C stubs. No minor-heap allocations on the path. No giant AST unless you actually ask for one. (noone asks for ts)
+> Just OxCaml `5.4.0+ox`, `vpshufb`, `vpclmullqlqdq`, `tzcnt`, and a GC that finally gets to take the day off.
 
 ## Why?
 
-Because every OCaml JSON parser I looked at either allocates a small country's GDP worth of heap blocks per document or chews through bytes one at a time like it's 1998.
+Because every OCaml JSON parser I looked at either allocates a small country's GDP worth of heap blocks per document or chews bytes one at a time like it's early 90s.
 
-OxCaml finally hands us `ocaml_simd` (real 256-bit AVX2 / 128-bit SSE4.2 + `pclmulqdq`), `local_` / `stack_` cursors, unboxed `int64_u` and `float#`, `@@ portable`, and compiler-enforced `[@zero_alloc]`. So I wanted to see if you can actually pull `simdjson`-style bitmask parsing straight into pure OCaml without writing a single line of C (because if I touch another C segfault this week I am throwing my laptop out the window).
+OxCaml finally hands us `ocaml_simd` (real 256-bit AVX2 / 128-bit SSE4.2 + `pclmulqdq`), `local_` / `stack_` cursors, unboxed `int64_u` and `float#`, `@@ portable`, and compiler-enforced `[@zero_alloc]`. 
 
-Turns out yes. The Stage 1 scanner hits **3.4 GB/s** in pure OCaml and `objdump` actually emits `vpshufb`, `vpclmullqlqdq`, `vpsubusb`, `vpmovmskb`, and `tzcnt` with zero `caml_alloc` in the loop.
+So I (in my retarded wisdom) wanted to see if you can actually pull `simdjson`-style bitmask-like parsing straight into pure OCaml without writing a single line of C (because if I touch another C segfault this week I am kms).
 
-## Layout (`src/`, kept flat because 20 nested folders is a crime)
+Turns out yes. The Stage 1 scanner hits **3.4 GB/s** in pure OCaml and `objdump` actually emits `vpshufb`, `vpclmullqlqdq`, `vpsubusb`, `vpmovmskb`, and `tzcnt` with zero `caml_alloc` in the loop. (paint me shocked!!!)
+
+## Layout (`src/`, kept ts flat cause 20 nested folders ain't for everyone)
 
 | File | What it actually does |
 |---|---|
@@ -21,15 +23,15 @@ Turns out yes. The Stage 1 scanner hits **3.4 GB/s** in pure OCaml and `objdump`
 | `scalar.ml` | Strict RFC 8259 numbers (negative-accumulating `int64_u` so `Int64.min_int` doesn't explode, Clinger's exact `float#` fast path with cold `strtod` fallback) + baseline-SSE2 16B string scanner and UTF-16 surrogate decoder. |
 | `cursor.ml` | Stack-allocated `local_` cursor for zero-alloc field lookup, object/array walking, strict validation, and single-pass NDJSON streaming. |
 | `value.ml` | Optional allocating DOM (`Value.t`) + RFC 8259 serializer for when you actually want a tree. |
-| `error.ml` | Typed parse errors with exact byte offsets and lazy line/col lookup (not burning cycles counting `\n` on the happy path). |
+| `error.ml` | Typed parse errors with exact byte offsets and lazy line/col lookup (not burning cycles anymore). |
 
 ## Benchmarks
 
-Real numbers from `Core_bench` (`-quota 0.5`, `dune build --profile=release`) on an AMD Ryzen 9 5900HX (`x86_64`, AVX2 + PCLMULQDQ + BMI2) under OxCaml `5.4.0+ox` (WSL2 Linux).
+Real numbers from `Core_bench` (`-quota 0.5`, `dune build --profile=release`) on an AMD Ryzen 9 Shitty CPU in my Laptop (`x86_64`, AVX2 + PCLMULQDQ + BMI2) under OxCaml `5.4.0+ox` (WSL2 Linux).
 
 Tested head-to-head against the official OCaml JSON libraries from opam: `yojson`, `jsonaf` (Jane Street), `jsont` (with `~locs:false` so it's in its fastest mode), `jsonm` (streaming lexer), and `ezjsonm`.
 
-### Orderbook L2 snapshot (29,970 B, 500 bids + 500 asks)
+### Orderbook LTwo snapshot (29,970 B, 500 bids + 500 asks)
 
 | Benchmark | Time / Run | Throughput | Minor words | Major words |
 |---|---:|---:|---:|---:|
@@ -45,7 +47,7 @@ Tested head-to-head against the official OCaml JSON libraries from opam: `yojson
 | `jsonaf` (DOM) | 963.1 us | 31 MB/s | 741,600 w | 18,897 w |
 | `ezjsonm` (DOM) | 1,022.6 us | 29 MB/s | 428,279 w | 9,251 w |
 
-### Nested API feed with escaped strings (80,501 B, 400 items)
+### Nested API feed with escaped strings (80501 B, 400 shitems)
 
 | Benchmark | Time / Run | Throughput | Minor words | Major words |
 |---|---:|---:|---:|---:|
@@ -58,7 +60,7 @@ Tested head-to-head against the official OCaml JSON libraries from opam: `yojson
 | `jsonm` (streaming drain) | 1,609.0 us | 50 MB/s | 794,724 w | 162 w |
 | `ezjsonm` (DOM) | 2,019.9 us | 40 MB/s | 854,370 w | 20,799 w |
 
-### GeoJSON float-heavy coords (`canada.json`-style, 72,171 B, 6,000 floats)
+### GeoJSON float-heavy coords (`canada.json`lmao, 72,171 B, 6,000 float vals)
 
 | Benchmark | Time / Run | Throughput | Minor words | Major words |
 |---|---:|---:|---:|---:|
@@ -69,7 +71,7 @@ Tested head-to-head against the official OCaml JSON libraries from opam: `yojson
 | `yojson` (DOM) | 1,358.6 us | 53 MB/s | 111,440 w | 13,386 w |
 | `jsonm` (streaming sum floats) | 1,963.7 us | 37 MB/s | 767,390 w | 178 w |
 
-### NDJSON trade tick stream (117,461 B, 2,000 lines)
+### NDJSON trade tick stream (117,461 B, 2,000 lines) this one hurt btw
 
 | Benchmark | Time / Run | Throughput | Minor words | Major words |
 |---|---:|---:|---:|---:|
@@ -77,7 +79,7 @@ Tested head-to-head against the official OCaml JSON libraries from opam: `yojson
 | `yojson` (line-by-line) | 1,754.8 us | 67 MB/s | 311,956 w | 3,632 w |
 | `jsonaf` (line-by-line) | 2,769.0 us | 42 MB/s | 2,463,983 w | 19,535 w |
 
-### Single market tick lookup (128 B)
+### Single market tick lookup (128 B) easiest shit ever
 
 | Benchmark | Time / Run | Throughput | Minor words | Major words |
 |---|---:|---:|---:|---:|
@@ -88,9 +90,9 @@ Tested head-to-head against the official OCaml JSON libraries from opam: `yojson
 | `jsonaf` (DOM) | 2,187.5 ns | 59 MB/s | 2,218 w | 0.4 w |
 | `ezjsonm` (DOM) | 3,063.2 ns | 42 MB/s | 1,695 w | 0.4 w |
 
-*\*`Core_bench` adds 3.00w per run from its own thunk wrapper. `test/test_zero_alloc.ml` calls `Gc.allocated_bytes ()` directly over 200x validate, 100x orderbook extraction, and 50x NDJSON streaming and asserts literally 0.0 bytes allocated across AVX2, SSE4.2, and Scalar.*
+*\*`Core_bench` adds 3.00w per run from its own wrapper. `test/test_zero_alloc.ml` calls `Gc.allocated_bytes ()` directly over 200x validate, 100x orderbook extraction, and 50x NDJSON streaming and asserts literally 0.0 bytes allocated across AVX2, SSE4.2, and Scalar.* (ts is magically)
 
-## Quick usage
+## Quick usage (if you so choose to)
 
 ```ocaml
 open Ox_simd_json
@@ -129,19 +131,19 @@ let v = Value.of_string_exn ~scanner {|{"a":[1,2,3]}|}
 let s = Value.to_string v
 ```
 
-## Limits & honest caveats
+## Limits & honest problems
 
-- Requires an OxCaml `5.4.0+ox` switch with `ocaml_simd` and `ocaml_intrinsics_kernel` (`x86_64` native). Default backend assumes AVX2 + PCLMULQDQ; pass `~backend:Sse` or `~backend:Scalar` if your CPU is from the Bronze Age.
-- Floats with > 15 significant digits or `|exp10| > 22` drop off Clinger's fast path into `Stdlib.float_of_string` (bit-exact, allocates one tiny substring). Might swap in Eisel-Lemire 128-bit later if I hate myself enough.
-- Always benchmark with `--profile=release`. Dune's `dev` profile passes `-opaque`, which kills cross-module Flambda 2 inlining and makes you wonder why your `pclmulqdq` turned into an indirect call (ask me how I know).
+- Requires an OxCaml `5.4.0+ox` switch with `ocaml_simd` and `ocaml_intrinsics_kernel` (`x86_64` native). Default backend assumes AVX2 + PCLMULQDQ; pass `~backend:Sse` or `~backend:Scalar` if your CPU is from the shitbox era.
+- Floats with > 15 significant digits or `|exp10| > 22` drop off Clinger's fast path into `Stdlib.float_of_string` (bit-exact, allocates one tiny substring). Might swap in Eisel-Lemire 128-bit later if I hate myself enough and if someone pays me to.
+- Always benchmark with `--profile=release`. Dune's `dev` profile passes `-opaque`, which kills cross-module Flambda 2 inlining and makes you wonder why your `pclmulqdq` turned into an indirect call (ask me how I know autism).
 
 ## FAQ
 
 **Q:** Why not just wrap C++ `simdjson` with Ctypes/C stubs?  
-**A:** Because the entire point was proving OxCaml can do real SIMD + zero-alloc systems code natively without dragging a C++20 compiler into your dune build.
+**A:** Because the entire point was proving OxCaml can do real SIMD + zero-alloc systems code natively without dragging a C++20 compiler into your dune build. (dumbass)
 
-**Q:** Did you actually verify the bit-twiddling or just pray?  
-**A:** `test_rfc8259` throws 100,000 random 64-bit masks at the backslash carry and `pclmulqdq` kernels against a dumb bit-by-bit oracle, shifts tricky payloads across 64-byte chunk boundaries `0..130` checking `AVX2 == SSE4.2 == Scalar`, runs 698 RFC 8259 checks, and `test_fuzz_diff` fuzzes 3,000 random nested docs against `yojson` (which already caught a real leading-fractional-zero bug on `-0.000125`).
+**Q:** Did you actually verify the bit-twiddling or just bullshit?  
+**A:** `test_rfc8259` throws 100,000 random 64-bit masks at the backslash carry and `pclmulqdq` kernels against a dumb bit-by-bit oracle, shifts tricky payloads across 64-byte chunk boundaries `0..130` checking `AVX2 == SSE4.2 == Scalar`, runs 698 RFC 8259 checks, and `test_fuzz_diff` fuzzes 3,000 random nested docs against `yojson` (which already caught a real leading-fractional-zero bug on `-0.000125`). (how dare you question stranger on the internet man)
 
 ## Build & test
 
@@ -153,4 +155,4 @@ _build/default/bench/bench_json.exe -quota 1 -clear-columns time alloc
 
 ## License
 
-MIT cause ain't noone cares man.
+MIT cause aint noone gives a shit nomore.
