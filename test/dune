@@ -1,0 +1,8 @@
+(tests
+ (names test_rfc8259 test_zero_alloc test_fuzz_diff)
+ (modes native)
+ (libraries ox_simd_json stdlib_upstream_compatible yojson)
+ (flags
+  (:standard -extension simd_beta))
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check default)))

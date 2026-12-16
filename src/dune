@@ -1,0 +1,14 @@
+(library
+ (name ox_simd_json)
+ (public_name ox_simd_json)
+ (modes native)
+ (libraries
+  stdlib_upstream_compatible
+  stdlib_stable
+  ocaml_simd.sse
+  ocaml_simd.avx
+  ocaml_intrinsics_kernel)
+ (flags
+  (:standard -extension simd_beta))
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check default)))

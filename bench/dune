@@ -1,0 +1,19 @@
+(executable
+ (name bench_json)
+ (modes native)
+ (libraries
+  ox_simd_json
+  stdlib_upstream_compatible
+  core
+  core_unix.command_unix
+  core_bench
+  yojson
+  jsonaf
+  jsonm
+  ezjsonm
+  jsont
+  jsont.bytesrw)
+ (flags
+  (:standard -extension simd_beta))
+ (ocamlopt_flags
+  (:standard -O3)))

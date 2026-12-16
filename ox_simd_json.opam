@@ -1,0 +1,35 @@
+opam-version: "2.0"
+synopsis: "Pure-OxCaml SIMD-accelerated, zero-alloc streaming JSON parser"
+description:
+  "ox_simd_json is a pure-OxCaml RFC 8259 JSON parser built with ocaml_simd (AVX2/SSE4.2/PCLMULQDQ + scalar fallback), unboxed numbers (int64_u/float#), stack-allocated local_ cursors, and compiler-checked [@zero_alloc] hot paths."
+maintainer: ["Abhradeep Basak <abhradeepbasak07@gmail.com>"]
+authors: ["Abhradeep Basak <abhradeepbasak07@gmail.com>"]
+license: "MIT"
+depends: [
+  "dune" {>= "3.17"}
+  "ocaml" {>= "5.2.0"}
+  "ocaml_simd"
+  "ocaml_intrinsics_kernel"
+  "yojson" {with-test}
+  "core" {with-dev-setup}
+  "core_unix" {with-dev-setup}
+  "core_bench" {with-dev-setup}
+  "jsonaf" {with-dev-setup}
+  "jsonm" {with-dev-setup}
+  "ezjsonm" {with-dev-setup}
+  "jsont" {with-dev-setup}
+  "bytesrw" {with-dev-setup}
+]
+build: [
+  ["dune" "subst"] {dev}
+  [
+    "dune"
+    "build"
+    "-p"
+    name
+    "-j"
+    jobs
+    "@install"
+    "@runtest" {with-test}
+  ]
+]
